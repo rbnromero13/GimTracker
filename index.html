@@ -1,0 +1,1197 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="theme-color" content="#0f0f0f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="FitTrack">
+<link rel="manifest" href="manifest.json">
+<title>FitTrack</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0f0f0f;
+  --bg2: #171717;
+  --bg3: #1f1f1f;
+  --bg4: #2a2a2a;
+  --border: #2f2f2f;
+  --border2: #3f3f3f;
+  --text: #f0f0f0;
+  --text2: #9a9a9a;
+  --text3: #5a5a5a;
+  --accent: #c8f135;
+  --accent2: #a8d120;
+  --red: #ff4545;
+  --green: #35f17a;
+  --blue: #4fa3ff;
+  --orange: #ff8c42;
+  --radius: 14px;
+  --radius-sm: 8px;
+  --nav-h: 68px;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;}
+#app{height:100%;display:flex;flex-direction:column;}
+.screen{display:none;flex:1;overflow-y:auto;overflow-x:hidden;padding:0 0 calc(var(--nav-h)+12px);}
+.screen.active{display:block;}
+/* scrollbar */
+.screen::-webkit-scrollbar{width:3px;}
+.screen::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px;}
+
+/* NAV */
+nav{height:var(--nav-h);background:var(--bg2);border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-around;padding:0 8px;flex-shrink:0;}
+.nav-btn{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 16px;border:none;background:none;color:var(--text3);cursor:pointer;border-radius:var(--radius-sm);transition:all .2s;min-width:60px;}
+.nav-btn svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;}
+.nav-btn span{font-size:10px;font-weight:500;letter-spacing:.3px;}
+.nav-btn.active{color:var(--accent);}
+.nav-btn.active svg{stroke:var(--accent);}
+
+/* HEADER */
+.page-header{padding:52px 20px 16px;position:sticky;top:0;background:var(--bg);z-index:10;border-bottom:1px solid var(--border);}
+.page-header h1{font-size:22px;font-weight:600;letter-spacing:-.3px;}
+.page-header p{font-size:13px;color:var(--text2);margin-top:2px;}
+.header-row{display:flex;align-items:center;justify-content:space-between;}
+
+/* BUTTONS */
+.btn{display:inline-flex;align-items:center;gap:8px;padding:10px 18px;border:1px solid var(--border2);background:var(--bg3);color:var(--text);border-radius:var(--radius-sm);font-size:13px;font-weight:500;cursor:pointer;transition:all .15s;font-family:inherit;}
+.btn:active{transform:scale(.97);}
+.btn-primary{background:var(--accent);color:#0f0f0f;border-color:var(--accent);}
+.btn-primary:hover{background:var(--accent2);}
+.btn-sm{padding:6px 12px;font-size:12px;}
+.btn-icon{padding:8px;border-radius:50%;width:36px;height:36px;justify-content:center;}
+.btn svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+.btn-danger{border-color:#ff454540;color:var(--red);}
+.btn-danger:hover{background:#ff454510;}
+
+/* CARDS */
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin:12px 16px;}
+.card-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;}
+.card-title{font-size:15px;font-weight:500;}
+
+/* INPUTS */
+.field{margin-bottom:12px;}
+.field label{display:block;font-size:12px;color:var(--text2);margin-bottom:5px;font-weight:500;text-transform:uppercase;letter-spacing:.4px;}
+.field input,.field select,.field textarea{width:100%;background:var(--bg3);border:1px solid var(--border);color:var(--text);border-radius:var(--radius-sm);padding:10px 12px;font-size:14px;font-family:inherit;outline:none;transition:border .15s;}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--accent);}
+.field select option{background:var(--bg3);}
+.field textarea{resize:vertical;min-height:80px;}
+
+/* MODAL */
+.modal-backdrop{position:fixed;inset:0;background:#000a;display:flex;align-items:flex-end;z-index:100;opacity:0;pointer-events:none;transition:opacity .2s;}
+.modal-backdrop.open{opacity:1;pointer-events:all;}
+.modal{background:var(--bg2);border-radius:20px 20px 0 0;padding:24px 20px 40px;width:100%;max-height:85vh;overflow-y:auto;transform:translateY(40px);transition:transform .25s;}
+.modal-backdrop.open .modal{transform:translateY(0);}
+.modal h2{font-size:18px;font-weight:600;margin-bottom:20px;}
+.modal-actions{display:flex;gap:10px;margin-top:16px;}
+.modal-actions .btn{flex:1;justify-content:center;}
+
+/* EMPTY STATE */
+.empty{text-align:center;padding:60px 20px;color:var(--text3);}
+.empty svg{width:48px;height:48px;margin:0 auto 16px;display:block;stroke:var(--text3);fill:none;stroke-width:1.2;stroke-linecap:round;stroke-linejoin:round;}
+.empty p{font-size:14px;}
+
+/* BADGE */
+.badge{display:inline-flex;align-items:center;padding:3px 8px;border-radius:20px;font-size:11px;font-weight:500;font-family:'DM Mono',monospace;}
+.badge-green{background:#35f17a18;color:var(--green);}
+.badge-red{background:#ff454518;color:var(--red);}
+.badge-blue{background:#4fa3ff18;color:var(--blue);}
+.badge-accent{background:#c8f13518;color:var(--accent);}
+
+/* ===== ROUTINES ===== */
+.routine-list{padding:8px 0;}
+.routine-item{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;margin:6px 16px;background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);cursor:pointer;transition:all .15s;}
+.routine-item:active{transform:scale(.98);}
+.routine-item:hover{border-color:var(--border2);}
+.routine-item-info h3{font-size:14px;font-weight:500;}
+.routine-item-info p{font-size:12px;color:var(--text2);margin-top:2px;}
+.routine-item-right{display:flex;align-items:center;gap:8px;}
+
+/* ===== WORKOUT VIEW ===== */
+#workout-view{display:none;position:fixed;inset:0;background:var(--bg);z-index:50;overflow-y:auto;padding-bottom:40px;}
+#workout-view.open{display:block;}
+.workout-header{display:flex;align-items:center;gap:12px;padding:52px 16px 16px;position:sticky;top:0;background:var(--bg);z-index:5;border-bottom:1px solid var(--border);}
+.workout-header h2{font-size:17px;font-weight:600;flex:1;}
+.back-btn{padding:8px;background:var(--bg3);border:1px solid var(--border);border-radius:50%;cursor:pointer;display:flex;align-items:center;justify-content:center;}
+.back-btn svg{width:18px;height:18px;stroke:var(--text);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+
+/* TIMER */
+.timer-wrap{display:flex;justify-content:center;padding:24px 16px 8px;}
+.timer-svg{cursor:pointer;}
+.timer-ring-bg{stroke:var(--bg3);}
+.timer-ring{transition:stroke-dashoffset .5s linear,stroke .3s;}
+.timer-text{font-family:'DM Mono',monospace;font-weight:500;text-anchor:middle;dominant-baseline:central;}
+.timer-label{font-family:'DM Sans',sans-serif;text-anchor:middle;fill:var(--text2);}
+
+/* EXERCISE */
+.exercise-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);margin:10px 16px;overflow:hidden;}
+.exercise-card-header{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;cursor:pointer;}
+.exercise-card-header h3{font-size:14px;font-weight:500;}
+.exercise-card-body{padding:0 16px 14px;border-top:1px solid var(--border);}
+.series-row{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border);}
+.series-row:last-child{border-bottom:none;}
+.series-info{font-size:13px;color:var(--text2);}
+.series-info strong{color:var(--text);font-weight:500;}
+.tally{display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
+.tally-stick{display:inline-block;width:3px;height:22px;background:var(--accent);border-radius:2px;}
+.tally-group{display:flex;align-items:center;gap:3px;margin-right:6px;}
+.tally-cross{width:3px;height:22px;background:var(--accent);border-radius:2px;transform:rotate(45deg) translateX(3px);}
+.add-series-btn{display:flex;align-items:center;gap:8px;padding:12px 16px;background:none;border:none;color:var(--accent);font-size:13px;font-weight:500;cursor:pointer;width:100%;font-family:inherit;border-top:1px solid var(--border);transition:background .15s;}
+.add-series-btn:hover{background:var(--bg3);}
+.add-series-btn svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+.rest-config{display:flex;align-items:center;gap:10px;padding:10px 16px;background:var(--bg3);border-radius:var(--radius-sm);margin:0 16px 12px;}
+.rest-config label{font-size:12px;color:var(--text2);flex:1;}
+.rest-config input{width:64px;text-align:center;}
+
+/* ===== DIET ===== */
+.diet-week{display:flex;gap:8px;padding:12px 16px;overflow-x:auto;}
+.diet-day-btn{flex-shrink:0;padding:8px 14px;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius-sm);font-size:12px;font-weight:500;cursor:pointer;color:var(--text2);font-family:inherit;white-space:nowrap;transition:all .15s;}
+.diet-day-btn.active{background:var(--accent);color:#0f0f0f;border-color:var(--accent);}
+.meal-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);margin:8px 16px;}
+.meal-header{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;}
+.meal-name{font-size:13px;font-weight:500;color:var(--text2);}
+.meal-items{padding:0 16px 12px;}
+.meal-item{display:flex;align-items:center;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--border);font-size:13px;}
+.meal-item:last-child{border-bottom:none;}
+.meal-item-kcal{color:var(--text3);font-size:12px;font-family:'DM Mono',monospace;}
+
+/* ===== ISAK ===== */
+.person-card{display:flex;align-items:center;gap:14px;padding:14px 16px;margin:6px 16px;background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);cursor:pointer;transition:all .15s;}
+.person-card:active{transform:scale(.98);}
+.person-avatar{width:44px;height:44px;border-radius:50%;background:var(--bg4);display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:600;color:var(--text2);flex-shrink:0;}
+.person-info h3{font-size:14px;font-weight:500;}
+.person-info p{font-size:12px;color:var(--text2);margin-top:2px;}
+
+/* ISAK DETAIL */
+#isak-view{display:none;position:fixed;inset:0;background:var(--bg);z-index:50;overflow-y:auto;padding-bottom:40px;}
+#isak-view.open{display:block;}
+.isak-summary{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px 16px;}
+.isak-metric{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px;}
+.isak-metric-label{font-size:11px;color:var(--text2);text-transform:uppercase;letter-spacing:.4px;margin-bottom:4px;}
+.isak-metric-value{font-size:22px;font-weight:600;font-family:'DM Mono',monospace;}
+.isak-metric-sub{font-size:11px;color:var(--text3);margin-top:2px;}
+.isak-section{margin:0 16px 16px;}
+.isak-section h3{font-size:12px;color:var(--text2);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px;font-weight:500;}
+.isak-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.isak-field-mini{background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius-sm);padding:8px 10px;}
+.isak-field-mini label{font-size:10px;color:var(--text3);display:block;margin-bottom:3px;}
+.isak-field-mini input{background:none;border:none;color:var(--text);font-size:15px;font-weight:500;font-family:'DM Mono',monospace;width:100%;outline:none;}
+.follow-up-item{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-sm);margin:6px 16px;cursor:pointer;}
+.follow-up-date{font-size:13px;font-weight:500;}
+.follow-up-vals{font-size:12px;color:var(--text2);}
+
+/* ===== SETTINGS ===== */
+.settings-section{padding:8px 16px;}
+.settings-label{font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;padding:16px 0 8px;font-weight:500;}
+.settings-item{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-sm);margin-bottom:8px;}
+.settings-item-info p{font-size:13px;font-weight:500;}
+.settings-item-info span{font-size:12px;color:var(--text2);}
+.settings-item input[type=number]{width:70px;text-align:center;}
+.toggle{width:44px;height:24px;background:var(--bg4);border-radius:12px;position:relative;cursor:pointer;transition:background .2s;border:none;}
+.toggle.on{background:var(--accent);}
+.toggle::after{content:'';position:absolute;width:18px;height:18px;background:#fff;border-radius:50%;top:3px;left:3px;transition:transform .2s;}
+.toggle.on::after{transform:translateX(20px);}
+
+/* TABS */
+.tabs{display:flex;gap:4px;padding:10px 16px;background:var(--bg);position:sticky;top:65px;z-index:5;}
+.tab{flex:1;padding:8px 4px;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius-sm);font-size:12px;font-weight:500;color:var(--text2);cursor:pointer;text-align:center;font-family:inherit;transition:all .15s;}
+.tab.active{background:var(--accent);color:#0f0f0f;border-color:var(--accent);}
+
+/* ANIMATION */
+@keyframes pop{0%{transform:scale(.8);opacity:0}60%{transform:scale(1.15)}100%{transform:scale(1);opacity:1}}
+.pop{animation:pop .25s ease forwards;}
+@keyframes pulse-ring{0%{transform:scale(1);opacity:.6}100%{transform:scale(1.08);opacity:0}}
+.timer-pulse{animation:pulse-ring .8s ease-out infinite;}
+
+/* NOTIFY */
+.notify{position:fixed;top:20px;left:50%;transform:translateX(-50%) translateY(-80px);background:var(--accent);color:#0f0f0f;padding:10px 18px;border-radius:20px;font-size:13px;font-weight:600;z-index:200;transition:transform .3s;white-space:nowrap;}
+.notify.show{transform:translateX(-50%) translateY(0);}
+
+/* DIET TEMPLATE SELECT */
+.template-bar{display:flex;align-items:center;gap:8px;padding:10px 16px;overflow-x:auto;}
+.template-chip{flex-shrink:0;padding:6px 12px;background:var(--bg3);border:1px solid var(--border);border-radius:20px;font-size:12px;cursor:pointer;color:var(--text2);font-family:inherit;white-space:nowrap;transition:all .15s;}
+.template-chip.active{background:var(--bg2);border-color:var(--accent);color:var(--accent);}
+
+/* CHARTS */
+.chart-wrap{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);margin:10px 16px;padding:16px;overflow-x:auto;}
+.chart-title{font-size:12px;color:var(--text2);text-transform:uppercase;letter-spacing:.4px;margin-bottom:12px;}
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- SCREENS -->
+  <div class="screen active" id="screen-routines">
+    <div class="page-header">
+      <div class="header-row">
+        <div><h1>Rutinas</h1><p>Tus planes de entrenamiento</p></div>
+        <button class="btn btn-primary btn-sm" onclick="openModal('modal-add-routine')">
+          <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Nueva
+        </button>
+      </div>
+    </div>
+    <div class="routine-list" id="routine-list"></div>
+  </div>
+
+  <div class="screen" id="screen-diet">
+    <div class="page-header">
+      <div class="header-row">
+        <div><h1>Dieta</h1><p>Plantillas semanales</p></div>
+        <button class="btn btn-primary btn-sm" onclick="openModal('modal-add-template')">
+          <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Plantilla
+        </button>
+      </div>
+    </div>
+    <div class="template-bar" id="template-bar"></div>
+    <div id="diet-content"></div>
+  </div>
+
+  <div class="screen" id="screen-isak">
+    <div class="page-header">
+      <div class="header-row">
+        <div><h1>Antropometría</h1><p>ISAK Nivel 1</p></div>
+        <button class="btn btn-primary btn-sm" onclick="openModal('modal-add-person')">
+          <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Persona
+        </button>
+      </div>
+    </div>
+    <div id="person-list"></div>
+  </div>
+
+  <div class="screen" id="screen-settings">
+    <div class="page-header"><h1>Ajustes</h1></div>
+    <div class="settings-section">
+      <div class="settings-label">Temporizador</div>
+      <div class="settings-item">
+        <div class="settings-item-info"><p>Descanso por defecto</p><span>Segundos entre series</span></div>
+        <input type="number" class="field" id="setting-rest" min="10" max="300" style="width:70px;background:var(--bg3);border:1px solid var(--border);color:var(--text);border-radius:var(--radius-sm);padding:8px;text-align:center;font-size:15px;font-family:'DM Mono',monospace;" onchange="saveSetting('restTime',this.value)">
+      </div>
+      <div class="settings-item">
+        <div class="settings-item-info"><p>Sonido al acabar descanso</p><span>Pitido cuando termina la cuenta</span></div>
+        <button class="toggle" id="toggle-sound" onclick="toggleSound()"></button>
+      </div>
+      <div class="settings-label">Datos</div>
+      <div class="settings-item">
+        <div class="settings-item-info"><p>Exportar datos</p><span>Descarga JSON con todo</span></div>
+        <button class="btn btn-sm" onclick="exportData()">Exportar</button>
+      </div>
+      <div class="settings-item">
+        <div class="settings-item-info"><p>Borrar todos los datos</p><span>Acción irreversible</span></div>
+        <button class="btn btn-sm btn-danger" onclick="confirmClear()">Borrar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- BOTTOM NAV -->
+  <nav>
+    <button class="nav-btn active" id="nav-routines" onclick="showScreen('routines')">
+      <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+      <span>Rutinas</span>
+    </button>
+    <button class="nav-btn" id="nav-diet" onclick="showScreen('diet')">
+      <svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/><circle cx="6" cy="6" r="1" fill="currentColor"/><circle cx="6" cy="12" r="1" fill="currentColor"/><circle cx="6" cy="18" r="1" fill="currentColor"/></svg>
+      <span>Dieta</span>
+    </button>
+    <button class="nav-btn" id="nav-isak" onclick="showScreen('isak')">
+      <svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      <span>ISAK</span>
+    </button>
+    <button class="nav-btn" id="nav-settings" onclick="showScreen('settings')">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+      <span>Ajustes</span>
+    </button>
+  </nav>
+</div>
+
+<!-- WORKOUT VIEW -->
+<div id="workout-view">
+  <div class="workout-header">
+    <button class="back-btn" onclick="closeWorkout()">
+      <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
+    </button>
+    <h2 id="workout-title">Rutina</h2>
+    <button class="btn btn-sm" onclick="openModal('modal-add-exercise')">
+      <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      Ejercicio
+    </button>
+  </div>
+
+  <!-- TIMER -->
+  <div class="timer-wrap">
+    <svg class="timer-svg" id="timer-svg" width="160" height="160" viewBox="0 0 160 160" onclick="resetTimer()">
+      <circle class="timer-ring-bg" cx="80" cy="80" r="68" fill="none" stroke-width="8"/>
+      <circle class="timer-ring" id="timer-ring" cx="80" cy="80" r="68" fill="none" stroke-width="8"
+        stroke="#c8f135" stroke-linecap="round"
+        stroke-dasharray="427.26" stroke-dashoffset="0"
+        transform="rotate(-90 80 80)"/>
+      <text class="timer-text" id="timer-display" x="80" y="76" font-size="32" fill="#f0f0f0">0:00</text>
+      <text class="timer-label" id="timer-sublabel" x="80" y="104" font-size="12">toca para reiniciar</text>
+    </svg>
+  </div>
+
+  <!-- REST CONFIG -->
+  <div class="rest-config">
+    <label>⏱ Descanso entre series</label>
+    <input type="number" id="rest-input" min="10" max="300" value="60" style="width:64px;text-align:center;" oninput="updateRestTime(this.value)">
+    <span style="font-size:12px;color:var(--text2);">seg</span>
+  </div>
+
+  <div id="exercise-list"></div>
+</div>
+
+<!-- ISAK PERSON VIEW -->
+<div id="isak-view">
+  <div class="workout-header">
+    <button class="back-btn" onclick="closeIsakView()">
+      <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
+    </button>
+    <h2 id="isak-person-name">Persona</h2>
+    <button class="btn btn-sm" onclick="openModal('modal-add-followup')">+ Seguimiento</button>
+  </div>
+  <div class="tabs">
+    <button class="tab active" onclick="showIsakTab('resumen')">Resumen</button>
+    <button class="tab" onclick="showIsakTab('medidas')">Medidas</button>
+    <button class="tab" onclick="showIsakTab('seguimientos')">Seguimientos</button>
+  </div>
+  <div id="isak-tab-content"></div>
+</div>
+
+<!-- ====== MODALS ====== -->
+<!-- ADD ROUTINE -->
+<div class="modal-backdrop" id="modal-add-routine" onclick="closeModalBg(event,'modal-add-routine')">
+  <div class="modal">
+    <h2>Nueva rutina</h2>
+    <div class="field"><label>Nombre</label><input type="text" id="routine-name-input" placeholder="Ej: Push Day, Full Body..."></div>
+    <div class="field"><label>Descripción (opcional)</label><input type="text" id="routine-desc-input" placeholder="Ej: Empuje superior"></div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeModal('modal-add-routine')">Cancelar</button>
+      <button class="btn btn-primary" onclick="addRoutine()">Crear</button>
+    </div>
+  </div>
+</div>
+
+<!-- ADD EXERCISE -->
+<div class="modal-backdrop" id="modal-add-exercise" onclick="closeModalBg(event,'modal-add-exercise')">
+  <div class="modal">
+    <h2>Añadir ejercicio</h2>
+    <div class="field"><label>Nombre</label><input type="text" id="exercise-name-input" placeholder="Ej: Press banca, Sentadilla..."></div>
+    <div class="field"><label>Series objetivo</label><input type="number" id="exercise-sets-input" min="1" max="20" value="3"></div>
+    <div class="field"><label>Notas (opcional)</label><input type="text" id="exercise-notes-input" placeholder="Ej: Agarre ancho, 70% RM..."></div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeModal('modal-add-exercise')">Cancelar</button>
+      <button class="btn btn-primary" onclick="addExercise()">Añadir</button>
+    </div>
+  </div>
+</div>
+
+<!-- ADD DIET TEMPLATE -->
+<div class="modal-backdrop" id="modal-add-template" onclick="closeModalBg(event,'modal-add-template')">
+  <div class="modal">
+    <h2>Nueva plantilla semanal</h2>
+    <div class="field"><label>Nombre</label><input type="text" id="template-name-input" placeholder="Ej: Volumen, Corte, Mantenimiento..."></div>
+    <div class="field"><label>Objetivo calórico diario</label><input type="number" id="template-kcal-input" placeholder="2200" min="500" max="6000"></div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeModal('modal-add-template')">Cancelar</button>
+      <button class="btn btn-primary" onclick="addDietTemplate()">Crear</button>
+    </div>
+  </div>
+</div>
+
+<!-- ADD MEAL -->
+<div class="modal-backdrop" id="modal-add-meal" onclick="closeModalBg(event,'modal-add-meal')">
+  <div class="modal">
+    <h2>Añadir comida</h2>
+    <div class="field"><label>Tipo de comida</label>
+      <select id="meal-type-input">
+        <option>Desayuno</option><option>Media mañana</option><option>Comida</option>
+        <option>Merienda</option><option>Cena</option><option>Pre-entreno</option><option>Post-entreno</option>
+      </select>
+    </div>
+    <div id="meal-items-builder">
+      <div class="field"><label>Alimentos</label>
+        <div id="meal-items-list"></div>
+        <button class="btn btn-sm" style="margin-top:6px" onclick="addMealItemRow()">+ Alimento</button>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeModal('modal-add-meal')">Cancelar</button>
+      <button class="btn btn-primary" onclick="saveMeal()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ADD PERSON ISAK -->
+<div class="modal-backdrop" id="modal-add-person" onclick="closeModalBg(event,'modal-add-person')">
+  <div class="modal">
+    <h2>Nueva persona</h2>
+    <div class="field"><label>Nombre</label><input type="text" id="person-name-input" placeholder="Nombre completo"></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      <div class="field"><label>Fecha nacimiento</label><input type="date" id="person-dob-input"></div>
+      <div class="field"><label>Sexo</label>
+        <select id="person-sex-input"><option value="M">Masculino</option><option value="F">Femenino</option></select>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeModal('modal-add-person')">Cancelar</button>
+      <button class="btn btn-primary" onclick="addPerson()">Crear</button>
+    </div>
+  </div>
+</div>
+
+<!-- ADD FOLLOWUP ISAK -->
+<div class="modal-backdrop" id="modal-add-followup" onclick="closeModalBg(event,'modal-add-followup')">
+  <div class="modal">
+    <h2>Nuevo seguimiento</h2>
+    <div class="field"><label>Fecha</label><input type="date" id="followup-date-input"></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      <div class="field"><label>Peso (kg)</label><input type="number" id="fu-weight" step="0.1" placeholder="75.5"></div>
+      <div class="field"><label>Talla (cm)</label><input type="number" id="fu-height" step="0.1" placeholder="178"></div>
+    </div>
+    <p style="font-size:12px;color:var(--text2);margin-bottom:8px;text-transform:uppercase;letter-spacing:.4px;font-weight:500">Pliegues (mm)</p>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">
+      <div class="field"><label>Tríceps</label><input type="number" id="fu-tricep" step="0.1" placeholder="0"></div>
+      <div class="field"><label>Subescap.</label><input type="number" id="fu-subscap" step="0.1" placeholder="0"></div>
+      <div class="field"><label>Supraíliaco</label><input type="number" id="fu-suprailiac" step="0.1" placeholder="0"></div>
+      <div class="field"><label>Abdom.</label><input type="number" id="fu-abdom" step="0.1" placeholder="0"></div>
+      <div class="field"><label>Muslo</label><input type="number" id="fu-thigh" step="0.1" placeholder="0"></div>
+      <div class="field"><label>Pierna</label><input type="number" id="fu-calf" step="0.1" placeholder="0"></div>
+      <div class="field"><label>Bíceps</label><input type="number" id="fu-bicep" step="0.1" placeholder="0"></div>
+      <div class="field"><label>Axilar</label><input type="number" id="fu-axillar" step="0.1" placeholder="0"></div>
+    </div>
+    <p style="font-size:12px;color:var(--text2);margin-bottom:8px;margin-top:4px;text-transform:uppercase;letter-spacing:.4px;font-weight:500">Perímetros (cm)</p>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+      <div class="field"><label>Cintura</label><input type="number" id="fu-waist" step="0.1" placeholder="0"></div>
+      <div class="field"><label>Cadera</label><input type="number" id="fu-hip" step="0.1" placeholder="0"></div>
+      <div class="field"><label>Tórax</label><input type="number" id="fu-chest" step="0.1" placeholder="0"></div>
+      <div class="field"><label>Brazo relajado</label><input type="number" id="fu-arm" step="0.1" placeholder="0"></div>
+      <div class="field"><label>Muslo</label><input type="number" id="fu-thigh-p" step="0.1" placeholder="0"></div>
+      <div class="field"><label>Pantorrilla</label><input type="number" id="fu-calf-p" step="0.1" placeholder="0"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeModal('modal-add-followup')">Cancelar</button>
+      <button class="btn btn-primary" onclick="saveFollowup()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<div class="notify" id="notify"></div>
+
+<script>
+// ===== STATE =====
+let db = {
+  routines: [],
+  diet: { templates: [], active: null },
+  isak: { persons: [] },
+  settings: { restTime: 60, sound: true }
+};
+
+let timerState = {
+  mode: 'idle', // idle | countdown | overtime | overmax
+  elapsed: 0,
+  restTime: 60,
+  interval: null
+};
+
+let currentRoutineId = null;
+let currentPersonId = null;
+let currentIsakTab = 'resumen';
+let mealRowCount = 0;
+let currentDietDay = 0;
+let currentDietTemplate = null;
+
+const DAYS = ['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'];
+const CIRCUMFERENCE = 2 * Math.PI * 68; // 427.26
+
+// ===== STORAGE =====
+function save() { localStorage.setItem('fittrack_v2', JSON.stringify(db)); }
+function load() {
+  const d = localStorage.getItem('fittrack_v2');
+  if (d) { try { db = {...db, ...JSON.parse(d)}; } catch(e){} }
+  document.getElementById('setting-rest').value = db.settings.restTime;
+  const t = document.getElementById('toggle-sound');
+  if (db.settings.sound) t.classList.add('on');
+  timerState.restTime = parseInt(db.settings.restTime) || 60;
+  document.getElementById('rest-input').value = timerState.restTime;
+}
+
+// ===== NAV =====
+function showScreen(name) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('screen-' + name).classList.add('active');
+  document.getElementById('nav-' + name).classList.add('active');
+  if (name === 'routines') renderRoutines();
+  if (name === 'diet') renderDiet();
+  if (name === 'isak') renderPersons();
+}
+
+// ===== MODALS =====
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+function closeModalBg(e, id) { if (e.target.classList.contains('modal-backdrop')) closeModal(id); }
+
+// ===== NOTIFY =====
+function notify(msg) {
+  const n = document.getElementById('notify');
+  n.textContent = msg;
+  n.classList.add('show');
+  setTimeout(() => n.classList.remove('show'), 2200);
+}
+
+// ===== SETTINGS =====
+function saveSetting(key, val) {
+  if (key === 'restTime') { db.settings.restTime = parseInt(val); timerState.restTime = parseInt(val); document.getElementById('rest-input').value = val; }
+  save();
+}
+function toggleSound() {
+  db.settings.sound = !db.settings.sound;
+  const t = document.getElementById('toggle-sound');
+  db.settings.sound ? t.classList.add('on') : t.classList.remove('on');
+  save();
+}
+function exportData() {
+  const a = document.createElement('a');
+  a.href = 'data:application/json,' + encodeURIComponent(JSON.stringify(db, null, 2));
+  a.download = 'fittrack_backup.json';
+  a.click();
+}
+function confirmClear() {
+  if (confirm('¿Borrar todos los datos? Esta acción no se puede deshacer.')) {
+    localStorage.removeItem('fittrack_v2');
+    location.reload();
+  }
+}
+
+// ===== ROUTINES =====
+function renderRoutines() {
+  const el = document.getElementById('routine-list');
+  if (!db.routines.length) {
+    el.innerHTML = `<div class="empty"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><p>Sin rutinas. Crea tu primera rutina.</p></div>`;
+    return;
+  }
+  el.innerHTML = db.routines.map(r => `
+    <div class="routine-item" onclick="openWorkout('${r.id}')">
+      <div class="routine-item-info">
+        <h3>${r.name}</h3>
+        <p>${r.exercises ? r.exercises.length : 0} ejercicios · ${r.desc || 'Sin descripción'}</p>
+      </div>
+      <div class="routine-item-right">
+        <button class="btn btn-icon btn-danger" onclick="event.stopPropagation();deleteRoutine('${r.id}')">
+          <svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg>
+        </button>
+        <svg viewBox="0 0 24 24" style="width:16px;height:16px;stroke:var(--text3);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><polyline points="9 18 15 12 9 6"/></svg>
+      </div>
+    </div>`).join('');
+}
+
+function addRoutine() {
+  const name = document.getElementById('routine-name-input').value.trim();
+  if (!name) return;
+  db.routines.push({ id: uid(), name, desc: document.getElementById('routine-desc-input').value.trim(), exercises: [] });
+  save(); closeModal('modal-add-routine');
+  document.getElementById('routine-name-input').value = '';
+  document.getElementById('routine-desc-input').value = '';
+  renderRoutines(); notify('Rutina creada ✓');
+}
+
+function deleteRoutine(id) {
+  if (!confirm('¿Eliminar esta rutina?')) return;
+  db.routines = db.routines.filter(r => r.id !== id);
+  save(); renderRoutines();
+}
+
+// ===== WORKOUT =====
+function openWorkout(id) {
+  currentRoutineId = id;
+  const r = db.routines.find(r => r.id === id);
+  document.getElementById('workout-title').textContent = r.name;
+  document.getElementById('rest-input').value = timerState.restTime;
+  resetTimer();
+  renderExercises();
+  document.getElementById('workout-view').classList.add('open');
+}
+
+function closeWorkout() {
+  stopTimer();
+  document.getElementById('workout-view').classList.remove('open');
+  save();
+}
+
+function renderExercises() {
+  const r = db.routines.find(r => r.id === currentRoutineId);
+  const el = document.getElementById('exercise-list');
+  if (!r.exercises.length) {
+    el.innerHTML = `<div class="empty"><svg viewBox="0 0 24 24"><path d="M6.5 6.5h11M6.5 12h11M6.5 17.5h11"/></svg><p>Sin ejercicios. Añade el primero.</p></div>`;
+    return;
+  }
+  el.innerHTML = r.exercises.map((ex, i) => `
+    <div class="exercise-card">
+      <div class="exercise-card-header">
+        <div>
+          <h3>${ex.name}</h3>
+          ${ex.notes ? `<p style="font-size:12px;color:var(--text3);margin-top:2px">${ex.notes}</p>` : ''}
+        </div>
+        <div style="display:flex;align-items:center;gap:8px">
+          <span class="badge badge-accent">${(ex.doneSets||[]).length}/${ex.targetSets} series</span>
+          <button class="btn btn-icon btn-danger" onclick="deleteExercise(${i})">
+            <svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="exercise-card-body">
+        <div class="series-row">
+          <span class="series-info">Series hechas:</span>
+          <div class="tally" id="tally-${i}">${renderTally(ex.doneSets||[])}</div>
+        </div>
+      </div>
+      <button class="add-series-btn" onclick="addDoneSeries(${i})">
+        <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Serie completada
+      </button>
+    </div>`).join('');
+}
+
+function renderTally(doneSets) {
+  if (!doneSets.length) return '<span style="font-size:12px;color:var(--text3)">—</span>';
+  let html = '';
+  const groups = Math.floor(doneSets.length / 5);
+  const remainder = doneSets.length % 5;
+  for (let g = 0; g < groups; g++) {
+    html += '<div class="tally-group">';
+    for (let s = 0; s < 4; s++) html += '<div class="tally-stick"></div>';
+    html += '<div class="tally-stick" style="transform:rotate(45deg) translateX(3px);position:relative;left:-6px"></div>';
+    html += '</div>';
+  }
+  for (let s = 0; s < remainder; s++) html += '<div class="tally-stick pop"></div>';
+  return html;
+}
+
+function addDoneSeries(exIdx) {
+  const r = db.routines.find(r => r.id === currentRoutineId);
+  if (!r.exercises[exIdx].doneSets) r.exercises[exIdx].doneSets = [];
+  r.exercises[exIdx].doneSets.push({ time: Date.now() });
+  save();
+  document.getElementById('tally-' + exIdx).innerHTML = renderTally(r.exercises[exIdx].doneSets);
+  // find badge and update
+  const badges = document.querySelectorAll('#exercise-list .badge-accent');
+  if (badges[exIdx]) badges[exIdx].textContent = `${r.exercises[exIdx].doneSets.length}/${r.exercises[exIdx].targetSets} series`;
+  startCountdown();
+}
+
+function addExercise() {
+  const name = document.getElementById('exercise-name-input').value.trim();
+  if (!name) return;
+  const r = db.routines.find(r => r.id === currentRoutineId);
+  r.exercises.push({
+    id: uid(), name,
+    targetSets: parseInt(document.getElementById('exercise-sets-input').value) || 3,
+    notes: document.getElementById('exercise-notes-input').value.trim(),
+    doneSets: []
+  });
+  save(); closeModal('modal-add-exercise');
+  document.getElementById('exercise-name-input').value = '';
+  document.getElementById('exercise-notes-input').value = '';
+  renderExercises();
+}
+
+function deleteExercise(i) {
+  const r = db.routines.find(r => r.id === currentRoutineId);
+  r.exercises.splice(i, 1);
+  save(); renderExercises();
+}
+
+function updateRestTime(v) {
+  timerState.restTime = parseInt(v) || 60;
+  db.settings.restTime = timerState.restTime;
+  save();
+}
+
+// ===== TIMER =====
+const ring = () => document.getElementById('timer-ring');
+const display = () => document.getElementById('timer-display');
+const sublabel = () => document.getElementById('timer-sublabel');
+
+function setRing(pct, color) {
+  const el = ring();
+  el.style.stroke = color;
+  el.style.strokeDashoffset = CIRCUMFERENCE * (1 - pct);
+}
+
+function fmtTime(s) {
+  const abs = Math.abs(s);
+  const m = Math.floor(abs / 60);
+  const sec = abs % 60;
+  return (s < 0 ? '-' : '') + m + ':' + String(sec).padStart(2,'0');
+}
+
+function resetTimer() {
+  stopTimer();
+  timerState.mode = 'idle';
+  timerState.elapsed = 0;
+  display().textContent = '0:00';
+  display().setAttribute('fill', 'var(--text)');
+  sublabel().textContent = 'toca para reiniciar';
+  setRing(1, 'var(--accent)');
+  // remove pulse
+  ring().classList.remove('timer-pulse');
+}
+
+function stopTimer() {
+  if (timerState.interval) { clearInterval(timerState.interval); timerState.interval = null; }
+}
+
+function startCountdown() {
+  stopTimer();
+  timerState.mode = 'countdown';
+  timerState.elapsed = 0;
+  ring().classList.remove('timer-pulse');
+
+  timerState.interval = setInterval(() => {
+    timerState.elapsed++;
+    const rest = timerState.restTime;
+    const remaining = rest - timerState.elapsed;
+
+    if (remaining > 0) {
+      // COUNTDOWN — red
+      const pct = remaining / rest;
+      setRing(pct, '#ff4545');
+      display().textContent = fmtTime(remaining);
+      display().setAttribute('fill', '#ff4545');
+      sublabel().textContent = 'descansando';
+    } else if (remaining === 0) {
+      // ZERO
+      setRing(0, '#ff4545');
+      display().textContent = '0:00';
+      beep();
+    } else {
+      // OVERTIME — green then blue
+      const over = -remaining;
+      if (over <= 60) {
+        // green, fills ring
+        const pct = over / 60;
+        setRing(pct, '#35f17a');
+        display().textContent = '+' + fmtTime(over);
+        display().setAttribute('fill', '#35f17a');
+        sublabel().textContent = 'tiempo extra';
+        timerState.mode = 'overtime';
+      } else {
+        // blue
+        const pct = Math.min((over - 60) / 60, 1);
+        setRing(pct, '#4fa3ff');
+        display().textContent = '+' + fmtTime(over);
+        display().setAttribute('fill', '#4fa3ff');
+        sublabel().textContent = 'descansando de más';
+        timerState.mode = 'overmax';
+      }
+    }
+  }, 1000);
+}
+
+function beep() {
+  if (!db.settings.sound) return;
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    [0,150,300].forEach(delay => {
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.connect(g); g.connect(ctx.destination);
+      o.frequency.value = 880;
+      g.gain.setValueAtTime(.3, ctx.currentTime + delay/1000);
+      g.gain.exponentialRampToValueAtTime(.001, ctx.currentTime + delay/1000 + .15);
+      o.start(ctx.currentTime + delay/1000);
+      o.stop(ctx.currentTime + delay/1000 + .2);
+    });
+  } catch(e) {}
+}
+
+// ===== DIET =====
+function renderDiet() {
+  const bar = document.getElementById('template-bar');
+  if (!db.diet.templates.length) {
+    bar.innerHTML = '';
+    document.getElementById('diet-content').innerHTML = `<div class="empty"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/><circle cx="6" cy="6" r="1" fill="currentColor"/><circle cx="6" cy="12" r="1" fill="currentColor"/><circle cx="6" cy="18" r="1" fill="currentColor"/></svg><p>Crea tu primera plantilla de dieta.</p></div>`;
+    return;
+  }
+  if (!currentDietTemplate || !db.diet.templates.find(t => t.id === currentDietTemplate)) {
+    currentDietTemplate = db.diet.templates[0].id;
+  }
+  bar.innerHTML = db.diet.templates.map(t =>
+    `<button class="template-chip ${t.id===currentDietTemplate?'active':''}" onclick="selectTemplate('${t.id}')">${t.name}</button>`
+  ).join('') + `<button class="template-chip" onclick="openModal('modal-add-template')">+ Nueva</button>`;
+  renderDietWeek();
+}
+
+function selectTemplate(id) {
+  currentDietTemplate = id;
+  currentDietDay = 0;
+  renderDiet();
+}
+
+function addDietTemplate() {
+  const name = document.getElementById('template-name-input').value.trim();
+  if (!name) return;
+  const kcal = parseInt(document.getElementById('template-kcal-input').value) || 0;
+  const t = { id: uid(), name, kcal, days: Array.from({length:7}, (_,i) => ({day:i, meals:[]})) };
+  db.diet.templates.push(t);
+  currentDietTemplate = t.id;
+  save(); closeModal('modal-add-template');
+  document.getElementById('template-name-input').value = '';
+  document.getElementById('template-kcal-input').value = '';
+  renderDiet();
+}
+
+function renderDietWeek() {
+  const tpl = db.diet.templates.find(t => t.id === currentDietTemplate);
+  const content = document.getElementById('diet-content');
+  const weekHtml = `<div class="diet-week">${DAYS.map((d,i) =>
+    `<button class="diet-day-btn ${i===currentDietDay?'active':''}" onclick="selectDay(${i})">${d}</button>`
+  ).join('')}</div>`;
+
+  const day = tpl.days[currentDietDay];
+  const totalKcal = day.meals.reduce((s,m) => s + m.items.reduce((ss,it) => ss + (parseInt(it.kcal)||0), 0), 0);
+
+  let mealsHtml = day.meals.length ? day.meals.map((m,mi) => `
+    <div class="meal-card">
+      <div class="meal-header">
+        <span class="meal-name">${m.type}</span>
+        <div style="display:flex;align-items:center;gap:8px">
+          <span style="font-size:12px;color:var(--text3);font-family:'DM Mono',monospace">${m.items.reduce((s,it)=>s+(parseInt(it.kcal)||0),0)} kcal</span>
+          <button class="btn btn-icon btn-danger" onclick="deleteMeal(${mi})">
+            <svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="meal-items">${m.items.map(it => `
+        <div class="meal-item">
+          <span>${it.name}${it.amount?' · <span style="color:var(--text3)">' + it.amount + '</span>':''}</span>
+          <span class="meal-item-kcal">${it.kcal?it.kcal+' kcal':''}</span>
+        </div>`).join('')}
+      </div>
+    </div>`) .join('') : `<div class="empty" style="padding:40px 20px"><p>Sin comidas para este día.</p></div>`;
+
+  const kcalBar = tpl.kcal ? `
+    <div style="padding:10px 16px">
+      <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text2);margin-bottom:6px">
+        <span>Calorías del día</span><span style="font-family:'DM Mono',monospace;color:var(--text)">${totalKcal} / ${tpl.kcal} kcal</span>
+      </div>
+      <div style="height:4px;background:var(--bg3);border-radius:2px;overflow:hidden">
+        <div style="height:100%;width:${Math.min(totalKcal/tpl.kcal*100,100).toFixed(1)}%;background:var(--accent);border-radius:2px;transition:width .3s"></div>
+      </div>
+    </div>` : '';
+
+  content.innerHTML = weekHtml + kcalBar + mealsHtml +
+    `<div style="padding:10px 16px"><button class="btn btn-primary" style="width:100%;justify-content:center" onclick="openAddMeal()">+ Añadir comida</button></div>`;
+}
+
+function selectDay(i) { currentDietDay = i; renderDietWeek(); }
+
+function openAddMeal() {
+  document.getElementById('meal-items-list').innerHTML = '';
+  mealRowCount = 0;
+  addMealItemRow();
+  openModal('modal-add-meal');
+}
+
+function addMealItemRow() {
+  mealRowCount++;
+  const div = document.createElement('div');
+  div.style.cssText = 'display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:6px;margin-bottom:6px;align-items:center';
+  div.innerHTML = `
+    <input type="text" placeholder="Alimento" style="background:var(--bg3);border:1px solid var(--border);color:var(--text);border-radius:var(--radius-sm);padding:8px;font-size:13px;font-family:inherit;outline:none">
+    <input type="text" placeholder="Cant." style="background:var(--bg3);border:1px solid var(--border);color:var(--text);border-radius:var(--radius-sm);padding:8px;font-size:13px;font-family:inherit;outline:none">
+    <input type="number" placeholder="kcal" style="background:var(--bg3);border:1px solid var(--border);color:var(--text);border-radius:var(--radius-sm);padding:8px;font-size:13px;font-family:inherit;outline:none">
+    <button onclick="this.parentElement.remove()" style="background:none;border:none;color:var(--red);cursor:pointer;font-size:18px;line-height:1">×</button>`;
+  document.getElementById('meal-items-list').appendChild(div);
+}
+
+function saveMeal() {
+  const tpl = db.diet.templates.find(t => t.id === currentDietTemplate);
+  const type = document.getElementById('meal-type-input').value;
+  const rows = document.getElementById('meal-items-list').querySelectorAll('div');
+  const items = [];
+  rows.forEach(row => {
+    const inputs = row.querySelectorAll('input');
+    if (inputs[0].value.trim()) items.push({ name: inputs[0].value.trim(), amount: inputs[1].value.trim(), kcal: inputs[2].value });
+  });
+  if (!items.length) return;
+  tpl.days[currentDietDay].meals.push({ type, items });
+  save(); closeModal('modal-add-meal'); renderDietWeek();
+}
+
+function deleteMeal(mi) {
+  const tpl = db.diet.templates.find(t => t.id === currentDietTemplate);
+  tpl.days[currentDietDay].meals.splice(mi, 1);
+  save(); renderDietWeek();
+}
+
+// ===== ISAK =====
+function renderPersons() {
+  const el = document.getElementById('person-list');
+  if (!db.isak.persons.length) {
+    el.innerHTML = `<div class="empty"><svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><p>Sin personas registradas.</p></div>`;
+    return;
+  }
+  el.innerHTML = db.isak.persons.map(p => {
+    const last = p.followups && p.followups.length ? p.followups[p.followups.length-1] : null;
+    const age = p.dob ? Math.floor((Date.now() - new Date(p.dob)) / 31557600000) : '?';
+    const fat = last ? calcBodyFat(last, p.sex, age) : null;
+    return `<div class="person-card" onclick="openIsakView('${p.id}')">
+      <div class="person-avatar">${p.name.slice(0,2).toUpperCase()}</div>
+      <div class="person-info" style="flex:1">
+        <h3>${p.name}</h3>
+        <p>${age} años · ${p.sex === 'M' ? 'Masculino' : 'Femenino'} · ${p.followups?p.followups.length:0} seguimientos</p>
+      </div>
+      ${fat !== null ? `<span class="badge badge-blue">${fat.toFixed(1)}% GC</span>` : ''}
+      <svg viewBox="0 0 24 24" style="width:16px;height:16px;stroke:var(--text3);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><polyline points="9 18 15 12 9 6"/></svg>
+    </div>`;
+  }).join('');
+}
+
+function addPerson() {
+  const name = document.getElementById('person-name-input').value.trim();
+  if (!name) return;
+  db.isak.persons.push({
+    id: uid(), name,
+    dob: document.getElementById('person-dob-input').value,
+    sex: document.getElementById('person-sex-input').value,
+    followups: []
+  });
+  save(); closeModal('modal-add-person');
+  document.getElementById('person-name-input').value = '';
+  renderPersons(); notify('Persona añadida ✓');
+}
+
+function openIsakView(id) {
+  currentPersonId = id;
+  const p = db.isak.persons.find(p => p.id === id);
+  document.getElementById('isak-person-name').textContent = p.name;
+  document.getElementById('followup-date-input').value = new Date().toISOString().slice(0,10);
+  showIsakTab('resumen');
+  document.getElementById('isak-view').classList.add('open');
+}
+
+function closeIsakView() { document.getElementById('isak-view').classList.remove('open'); }
+
+function showIsakTab(tab) {
+  currentIsakTab = tab;
+  document.querySelectorAll('#isak-view .tab').forEach((t,i) => {
+    t.classList.toggle('active', ['resumen','medidas','seguimientos'][i] === tab);
+  });
+  renderIsakTab();
+}
+
+function renderIsakTab() {
+  const p = db.isak.persons.find(p => p.id === currentPersonId);
+  const age = p.dob ? Math.floor((Date.now() - new Date(p.dob)) / 31557600000) : null;
+  const last = p.followups && p.followups.length ? p.followups[p.followups.length-1] : null;
+  const el = document.getElementById('isak-tab-content');
+
+  if (currentIsakTab === 'resumen') {
+    const fat = last && age ? calcBodyFat(last, p.sex, age) : null;
+    const bmi = last && last.weight && last.height ? (last.weight / Math.pow(last.height/100, 2)) : null;
+    const ffm = fat !== null && last ? last.weight * (1 - fat/100) : null;
+    el.innerHTML = `
+      <div class="isak-summary">
+        <div class="isak-metric">
+          <div class="isak-metric-label">Peso</div>
+          <div class="isak-metric-value" style="color:var(--accent)">${last && last.weight ? last.weight + ' kg' : '—'}</div>
+          <div class="isak-metric-sub">${last ? new Date(last.date).toLocaleDateString('es-ES') : 'Sin datos'}</div>
+        </div>
+        <div class="isak-metric">
+          <div class="isak-metric-label">% Grasa corporal</div>
+          <div class="isak-metric-value" style="color:var(--blue)">${fat !== null ? fat.toFixed(1) + ' %' : '—'}</div>
+          <div class="isak-metric-sub">Durnin-Womersley</div>
+        </div>
+        <div class="isak-metric">
+          <div class="isak-metric-label">IMC</div>
+          <div class="isak-metric-value" style="color:var(--orange)">${bmi ? bmi.toFixed(1) : '—'}</div>
+          <div class="isak-metric-sub">${bmi ? bmiLabel(bmi) : ''}</div>
+        </div>
+        <div class="isak-metric">
+          <div class="isak-metric-label">Masa magra</div>
+          <div class="isak-metric-value" style="color:var(--green)">${ffm ? ffm.toFixed(1) + ' kg' : '—'}</div>
+          <div class="isak-metric-sub">masa libre de grasa</div>
+        </div>
+      </div>
+      ${last && last.waist && last.hip ? `
+      <div class="isak-summary" style="padding-top:0">
+        <div class="isak-metric">
+          <div class="isak-metric-label">Cintura/Cadera</div>
+          <div class="isak-metric-value" style="color:var(--text)">${(last.waist/last.hip).toFixed(2)}</div>
+          <div class="isak-metric-sub">${whrLabel(last.waist/last.hip, p.sex)}</div>
+        </div>
+        <div class="isak-metric">
+          <div class="isak-metric-label">Seguimientos</div>
+          <div class="isak-metric-value" style="color:var(--text)">${p.followups.length}</div>
+          <div class="isak-metric-sub">registros totales</div>
+        </div>
+      </div>` : ''}
+      ${renderMiniChart(p)}`;
+  }
+  else if (currentIsakTab === 'medidas') {
+    if (!last) { el.innerHTML = `<div class="empty"><p>Sin medidas. Añade un seguimiento primero.</p></div>`; return; }
+    el.innerHTML = `
+      <div class="isak-section" style="margin-top:16px">
+        <h3>Datos generales · ${new Date(last.date).toLocaleDateString('es-ES')}</h3>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+          ${mField('Peso','weight',last,'kg')} ${mField('Talla','height',last,'cm')}
+        </div>
+      </div>
+      <div class="isak-section">
+        <h3>Pliegues cutáneos (mm)</h3>
+        <div class="isak-grid">
+          ${['tricep','subscap','suprailiac','abdom','thigh','calf','bicep','axillar'].map(k =>
+            mField({tricep:'Tríceps',subscap:'Subescapular',suprailiac:'Suprailiaco',abdom:'Abdominal',thigh:'Muslo',calf:'Pierna',bicep:'Bíceps',axillar:'Axilar medio'}[k], k, last, 'mm')
+          ).join('')}
+        </div>
+      </div>
+      <div class="isak-section">
+        <h3>Perímetros (cm)</h3>
+        <div class="isak-grid">
+          ${['waist','hip','chest','arm','thighP','calfP'].map(k =>
+            mField({waist:'Cintura',hip:'Cadera',chest:'Tórax',arm:'Brazo relajado',thighP:'Muslo',calfP:'Pantorrilla'}[k], k, last, 'cm')
+          ).join('')}
+        </div>
+      </div>`;
+  }
+  else {
+    if (!p.followups.length) { el.innerHTML = `<div class="empty"><p>Sin seguimientos.</p></div>`; return; }
+    el.innerHTML = [...p.followups].reverse().map((fu, i) => {
+      const fat = calcBodyFat(fu, p.sex, age);
+      return `<div class="follow-up-item" onclick="showFollowupDetail(${p.followups.length-1-i})">
+        <div>
+          <div class="follow-up-date">${new Date(fu.date).toLocaleDateString('es-ES')}</div>
+          <div class="follow-up-vals">${fu.weight ? fu.weight+'kg' : '—'} · ${fat !== null ? fat.toFixed(1)+'% GC' : '—'}</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px">
+          <button class="btn btn-icon btn-danger" onclick="event.stopPropagation();deleteFollowup(${p.followups.length-1-i})">
+            <svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/></svg>
+          </button>
+          <svg viewBox="0 0 24 24" style="width:14px;height:14px;stroke:var(--text3);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><polyline points="9 18 15 12 9 6"/></svg>
+        </div>
+      </div>`;
+    }).join('');
+  }
+}
+
+function mField(label, key, obj, unit) {
+  return `<div class="isak-field-mini"><label>${label}</label><span style="font-size:15px;font-weight:500;font-family:'DM Mono',monospace;color:var(--text)">${obj[key] || '—'} <span style="font-size:11px;color:var(--text3)">${obj[key]?unit:''}</span></span></div>`;
+}
+
+function renderMiniChart(p) {
+  if (!p.followups || p.followups.length < 2) return '';
+  const age = p.dob ? Math.floor((Date.now() - new Date(p.dob)) / 31557600000) : 30;
+  const vals = p.followups.slice(-6).map(fu => ({ date: fu.date, w: fu.weight, fat: calcBodyFat(fu, p.sex, age) }));
+  const wMax = Math.max(...vals.map(v=>v.w||0));
+  const wMin = Math.min(...vals.filter(v=>v.w).map(v=>v.w));
+  const W = 300, H = 80;
+  const pts = vals.filter(v=>v.w).map((v,i,arr) => {
+    const x = (i / (arr.length-1)) * (W-20) + 10;
+    const y = H - 10 - ((v.w - wMin) / (wMax - wMin + .01)) * (H-20);
+    return `${x},${y}`;
+  }).join(' ');
+  return `<div class="chart-wrap">
+    <div class="chart-title">Evolución de peso (últimos ${vals.filter(v=>v.w).length} registros)</div>
+    <svg viewBox="0 0 ${W} ${H}" style="width:100%;overflow:visible">
+      <polyline points="${pts}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      ${vals.filter(v=>v.w).map((v,i,arr) => {
+        const x = (i / (arr.length-1)) * (W-20) + 10;
+        const y = H - 10 - ((v.w - wMin) / (wMax - wMin + .01)) * (H-20);
+        return `<circle cx="${x}" cy="${y}" r="4" fill="var(--accent)"/>
+          <text x="${x}" y="${y-10}" text-anchor="middle" font-size="10" fill="var(--text2)" font-family="DM Mono">${v.w}</text>`;
+      }).join('')}
+    </svg>
+  </div>`;
+}
+
+function saveFollowup() {
+  const p = db.isak.persons.find(p => p.id === currentPersonId);
+  const fu = {
+    date: document.getElementById('followup-date-input').value,
+    weight: parseFloat(document.getElementById('fu-weight').value)||null,
+    height: parseFloat(document.getElementById('fu-height').value)||null,
+    tricep: parseFloat(document.getElementById('fu-tricep').value)||null,
+    subscap: parseFloat(document.getElementById('fu-subscap').value)||null,
+    suprailiac: parseFloat(document.getElementById('fu-suprailiac').value)||null,
+    abdom: parseFloat(document.getElementById('fu-abdom').value)||null,
+    thigh: parseFloat(document.getElementById('fu-thigh').value)||null,
+    calf: parseFloat(document.getElementById('fu-calf').value)||null,
+    bicep: parseFloat(document.getElementById('fu-bicep').value)||null,
+    axillar: parseFloat(document.getElementById('fu-axillar').value)||null,
+    waist: parseFloat(document.getElementById('fu-waist').value)||null,
+    hip: parseFloat(document.getElementById('fu-hip').value)||null,
+    chest: parseFloat(document.getElementById('fu-chest').value)||null,
+    arm: parseFloat(document.getElementById('fu-arm').value)||null,
+    thighP: parseFloat(document.getElementById('fu-thigh-p').value)||null,
+    calfP: parseFloat(document.getElementById('fu-calf-p').value)||null,
+  };
+  p.followups.push(fu);
+  p.followups.sort((a,b) => new Date(a.date)-new Date(b.date));
+  save(); closeModal('modal-add-followup');
+  renderIsakTab(); renderPersons(); notify('Seguimiento guardado ✓');
+}
+
+function deleteFollowup(i) {
+  if (!confirm('¿Eliminar este seguimiento?')) return;
+  db.isak.persons.find(p => p.id === currentPersonId).followups.splice(i, 1);
+  save(); renderIsakTab();
+}
+
+function showFollowupDetail(i) {
+  showIsakTab('seguimientos');
+}
+
+// ISAK CALCULATIONS
+function calcBodyFat(fu, sex, age) {
+  // Durnin-Womersley 4 skinfolds: bicep + tricep + subscap + suprailiac
+  const s = [fu.bicep, fu.tricep, fu.subscap, fu.suprailiac];
+  if (s.some(v => !v)) return null;
+  const logSum = Math.log10(s.reduce((a,b) => a+b, 0));
+  let d;
+  if (sex === 'M') {
+    if (age < 17) d = 1.1533 - 0.0643 * logSum;
+    else if (age < 20) d = 1.1620 - 0.0630 * logSum;
+    else if (age < 30) d = 1.1631 - 0.0632 * logSum;
+    else if (age < 40) d = 1.1422 - 0.0544 * logSum;
+    else if (age < 50) d = 1.1620 - 0.0700 * logSum;
+    else d = 1.1715 - 0.0779 * logSum;
+  } else {
+    if (age < 17) d = 1.1369 - 0.0598 * logSum;
+    else if (age < 20) d = 1.1549 - 0.0678 * logSum;
+    else if (age < 30) d = 1.1599 - 0.0717 * logSum;
+    else if (age < 40) d = 1.1423 - 0.0632 * logSum;
+    else if (age < 50) d = 1.1333 - 0.0612 * logSum;
+    else d = 1.1339 - 0.0645 * logSum;
+  }
+  return ((4.95 / d) - 4.50) * 100;
+}
+
+function bmiLabel(bmi) {
+  if (bmi < 18.5) return 'Bajo peso';
+  if (bmi < 25) return 'Normal';
+  if (bmi < 30) return 'Sobrepeso';
+  return 'Obesidad';
+}
+
+function whrLabel(ratio, sex) {
+  if (sex === 'M') return ratio > 0.95 ? 'Riesgo alto' : ratio > 0.90 ? 'Riesgo moderado' : 'Normal';
+  return ratio > 0.85 ? 'Riesgo alto' : ratio > 0.80 ? 'Riesgo moderado' : 'Normal';
+}
+
+// ===== UTILS =====
+function uid() { return Math.random().toString(36).slice(2,10); }
+
+// ===== INIT =====
+load();
+renderRoutines();
+
+// Service Worker registration
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
