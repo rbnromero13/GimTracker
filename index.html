@@ -36,7 +36,6 @@ html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);fon
 #app{height:100%;display:flex;flex-direction:column;}
 .screen{display:none;flex:1;overflow-y:auto;overflow-x:hidden;padding:0 0 calc(var(--nav-h)+12px);}
 .screen.active{display:block;}
-/* scrollbar */
 .screen::-webkit-scrollbar{width:3px;}
 .screen::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px;}
 
@@ -64,6 +63,8 @@ nav{height:var(--nav-h);background:var(--bg2);border-top:1px solid var(--border)
 .btn svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
 .btn-danger{border-color:#ff454540;color:var(--red);}
 .btn-danger:hover{background:#ff454510;}
+.btn-edit{border-color:#4fa3ff40;color:var(--blue);}
+.btn-edit:hover{background:#4fa3ff10;}
 
 /* CARDS */
 .card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin:12px 16px;}
@@ -126,7 +127,7 @@ nav{height:var(--nav-h);background:var(--bg2);border-top:1px solid var(--border)
 
 /* EXERCISE */
 .exercise-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);margin:10px 16px;overflow:hidden;}
-.exercise-card-header{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;cursor:pointer;}
+.exercise-card-header{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;}
 .exercise-card-header h3{font-size:14px;font-weight:500;}
 .exercise-card-body{padding:0 16px 14px;border-top:1px solid var(--border);}
 .series-row{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border);}
@@ -137,9 +138,15 @@ nav{height:var(--nav-h);background:var(--bg2);border-top:1px solid var(--border)
 .tally-stick{display:inline-block;width:3px;height:22px;background:var(--accent);border-radius:2px;}
 .tally-group{display:flex;align-items:center;gap:3px;margin-right:6px;}
 .tally-cross{width:3px;height:22px;background:var(--accent);border-radius:2px;transform:rotate(45deg) translateX(3px);}
-.add-series-btn{display:flex;align-items:center;gap:8px;padding:12px 16px;background:none;border:none;color:var(--accent);font-size:13px;font-weight:500;cursor:pointer;width:100%;font-family:inherit;border-top:1px solid var(--border);transition:background .15s;}
+
+/* Serie buttons row */
+.series-btn-row{display:flex;border-top:1px solid var(--border);}
+.add-series-btn{display:flex;align-items:center;gap:8px;padding:12px 16px;background:none;border:none;color:var(--accent);font-size:13px;font-weight:500;cursor:pointer;flex:1;font-family:inherit;transition:background .15s;}
 .add-series-btn:hover{background:var(--bg3);}
 .add-series-btn svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+.undo-series-btn{display:flex;align-items:center;justify-content:center;padding:12px 14px;background:none;border:none;border-left:1px solid var(--border);color:var(--text3);font-size:18px;font-weight:400;cursor:pointer;font-family:inherit;transition:all .15s;line-height:1;}
+.undo-series-btn:hover{background:var(--bg3);color:var(--red);}
+
 .rest-config{display:flex;align-items:center;gap:10px;padding:10px 16px;background:var(--bg3);border-radius:var(--radius-sm);margin:0 16px 12px;}
 .rest-config label{font-size:12px;color:var(--text2);flex:1;}
 .rest-config input{width:64px;text-align:center;}
@@ -387,6 +394,20 @@ nav{height:var(--nav-h);background:var(--bg2);border-top:1px solid var(--border)
   </div>
 </div>
 
+<!-- EDIT EXERCISE -->
+<div class="modal-backdrop" id="modal-edit-exercise" onclick="closeModalBg(event,'modal-edit-exercise')">
+  <div class="modal">
+    <h2>Editar ejercicio</h2>
+    <div class="field"><label>Nombre</label><input type="text" id="edit-exercise-name-input" placeholder="Ej: Press banca, Sentadilla..."></div>
+    <div class="field"><label>Series objetivo</label><input type="number" id="edit-exercise-sets-input" min="1" max="20" value="3"></div>
+    <div class="field"><label>Notas (opcional)</label><input type="text" id="edit-exercise-notes-input" placeholder="Ej: Agarre ancho, 70% RM..."></div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeModal('modal-edit-exercise')">Cancelar</button>
+      <button class="btn btn-primary" onclick="saveEditExercise()">Guardar</button>
+    </div>
+  </div>
+</div>
+
 <!-- ADD DIET TEMPLATE -->
 <div class="modal-backdrop" id="modal-add-template" onclick="closeModalBg(event,'modal-add-template')">
   <div class="modal">
@@ -489,7 +510,7 @@ let db = {
 };
 
 let timerState = {
-  mode: 'idle', // idle | countdown | overtime | overmax
+  mode: 'idle',
   elapsed: 0,
   restTime: 60,
   interval: null
@@ -501,9 +522,10 @@ let currentIsakTab = 'resumen';
 let mealRowCount = 0;
 let currentDietDay = 0;
 let currentDietTemplate = null;
+let editingExerciseIdx = null; // tracks which exercise is being edited
 
 const DAYS = ['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'];
-const CIRCUMFERENCE = 2 * Math.PI * 68; // 427.26
+const CIRCUMFERENCE = 2 * Math.PI * 68;
 
 // ===== STORAGE =====
 function save() { localStorage.setItem('fittrack_v2', JSON.stringify(db)); }
@@ -630,13 +652,16 @@ function renderExercises() {
   el.innerHTML = r.exercises.map((ex, i) => `
     <div class="exercise-card">
       <div class="exercise-card-header">
-        <div>
+        <div style="flex:1;min-width:0">
           <h3>${ex.name}</h3>
           ${ex.notes ? `<p style="font-size:12px;color:var(--text3);margin-top:2px">${ex.notes}</p>` : ''}
         </div>
-        <div style="display:flex;align-items:center;gap:8px">
-          <span class="badge badge-accent">${(ex.doneSets||[]).length}/${ex.targetSets} series</span>
-          <button class="btn btn-icon btn-danger" onclick="deleteExercise(${i})">
+        <div style="display:flex;align-items:center;gap:6px;flex-shrink:0">
+          <span class="badge badge-accent" id="badge-${i}">${(ex.doneSets||[]).length}/${ex.targetSets} series</span>
+          <button class="btn btn-icon btn-edit" title="Editar ejercicio" onclick="editExercise(${i})">
+            <svg viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+          </button>
+          <button class="btn btn-icon btn-danger" title="Eliminar ejercicio" onclick="deleteExercise(${i})">
             <svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/></svg>
           </button>
         </div>
@@ -647,10 +672,13 @@ function renderExercises() {
           <div class="tally" id="tally-${i}">${renderTally(ex.doneSets||[])}</div>
         </div>
       </div>
-      <button class="add-series-btn" onclick="addDoneSeries(${i})">
-        <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-        Serie completada
-      </button>
+      <div class="series-btn-row">
+        <button class="add-series-btn" onclick="addDoneSeries(${i})">
+          <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Serie completada
+        </button>
+        <button class="undo-series-btn" title="Deshacer última serie" onclick="undoDoneSeries(${i})">&#8592; Deshacer</button>
+      </div>
     </div>`).join('');
 }
 
@@ -675,10 +703,26 @@ function addDoneSeries(exIdx) {
   r.exercises[exIdx].doneSets.push({ time: Date.now() });
   save();
   document.getElementById('tally-' + exIdx).innerHTML = renderTally(r.exercises[exIdx].doneSets);
-  // find badge and update
-  const badges = document.querySelectorAll('#exercise-list .badge-accent');
-  if (badges[exIdx]) badges[exIdx].textContent = `${r.exercises[exIdx].doneSets.length}/${r.exercises[exIdx].targetSets} series`;
+  const badge = document.getElementById('badge-' + exIdx);
+  if (badge) badge.textContent = `${r.exercises[exIdx].doneSets.length}/${r.exercises[exIdx].targetSets} series`;
   startCountdown();
+}
+
+// ===== UNDO LAST SERIES =====
+function undoDoneSeries(exIdx) {
+  const r = db.routines.find(r => r.id === currentRoutineId);
+  const ex = r.exercises[exIdx];
+  if (!ex.doneSets || ex.doneSets.length === 0) return;
+  ex.doneSets.pop();
+  save();
+  document.getElementById('tally-' + exIdx).innerHTML = renderTally(ex.doneSets);
+  const badge = document.getElementById('badge-' + exIdx);
+  if (badge) badge.textContent = `${ex.doneSets.length}/${ex.targetSets} series`;
+  // If timer is running and we just undid the only trigger, reset it
+  if (timerState.mode !== 'idle') {
+    resetTimer();
+  }
+  notify('Serie deshecha ↩');
 }
 
 function addExercise() {
@@ -701,6 +745,32 @@ function deleteExercise(i) {
   const r = db.routines.find(r => r.id === currentRoutineId);
   r.exercises.splice(i, 1);
   save(); renderExercises();
+}
+
+// ===== EDIT EXERCISE =====
+function editExercise(i) {
+  const r = db.routines.find(r => r.id === currentRoutineId);
+  const ex = r.exercises[i];
+  editingExerciseIdx = i;
+  document.getElementById('edit-exercise-name-input').value = ex.name;
+  document.getElementById('edit-exercise-sets-input').value = ex.targetSets;
+  document.getElementById('edit-exercise-notes-input').value = ex.notes || '';
+  openModal('modal-edit-exercise');
+}
+
+function saveEditExercise() {
+  const name = document.getElementById('edit-exercise-name-input').value.trim();
+  if (!name || editingExerciseIdx === null) return;
+  const r = db.routines.find(r => r.id === currentRoutineId);
+  const ex = r.exercises[editingExerciseIdx];
+  ex.name = name;
+  ex.targetSets = parseInt(document.getElementById('edit-exercise-sets-input').value) || ex.targetSets;
+  ex.notes = document.getElementById('edit-exercise-notes-input').value.trim();
+  save();
+  closeModal('modal-edit-exercise');
+  editingExerciseIdx = null;
+  renderExercises();
+  notify('Ejercicio actualizado ✓');
 }
 
 function updateRestTime(v) {
@@ -735,7 +805,6 @@ function resetTimer() {
   display().setAttribute('fill', 'var(--text)');
   sublabel().textContent = 'toca para reiniciar';
   setRing(1, 'var(--accent)');
-  // remove pulse
   ring().classList.remove('timer-pulse');
 }
 
@@ -755,22 +824,18 @@ function startCountdown() {
     const remaining = rest - timerState.elapsed;
 
     if (remaining > 0) {
-      // COUNTDOWN — red
       const pct = remaining / rest;
       setRing(pct, '#ff4545');
       display().textContent = fmtTime(remaining);
       display().setAttribute('fill', '#ff4545');
       sublabel().textContent = 'descansando';
     } else if (remaining === 0) {
-      // ZERO
       setRing(0, '#ff4545');
       display().textContent = '0:00';
       beep();
     } else {
-      // OVERTIME — green then blue
       const over = -remaining;
       if (over <= 60) {
-        // green, fills ring
         const pct = over / 60;
         setRing(pct, '#35f17a');
         display().textContent = '+' + fmtTime(over);
@@ -778,7 +843,6 @@ function startCountdown() {
         sublabel().textContent = 'tiempo extra';
         timerState.mode = 'overtime';
       } else {
-        // blue
         const pct = Math.min((over - 60) / 60, 1);
         setRing(pct, '#4fa3ff');
         display().textContent = '+' + fmtTime(over);
@@ -870,7 +934,7 @@ function renderDietWeek() {
           <span class="meal-item-kcal">${it.kcal?it.kcal+' kcal':''}</span>
         </div>`).join('')}
       </div>
-    </div>`) .join('') : `<div class="empty" style="padding:40px 20px"><p>Sin comidas para este día.</p></div>`;
+    </div>`).join('') : `<div class="empty" style="padding:40px 20px"><p>Sin comidas para este día.</p></div>`;
 
   const kcalBar = tpl.kcal ? `
     <div style="padding:10px 16px">
@@ -1146,7 +1210,6 @@ function showFollowupDetail(i) {
 
 // ISAK CALCULATIONS
 function calcBodyFat(fu, sex, age) {
-  // Durnin-Womersley 4 skinfolds: bicep + tricep + subscap + suprailiac
   const s = [fu.bicep, fu.tricep, fu.subscap, fu.suprailiac];
   if (s.some(v => !v)) return null;
   const logSum = Math.log10(s.reduce((a,b) => a+b, 0));
@@ -1188,7 +1251,6 @@ function uid() { return Math.random().toString(36).slice(2,10); }
 load();
 renderRoutines();
 
-// Service Worker registration
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('sw.js').catch(() => {});
 }
