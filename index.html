@@ -320,6 +320,10 @@ nav{height:var(--nav-h);background:var(--bg2);border-top:1px solid var(--border)
       <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
     </button>
     <h2 id="workout-title">Rutina</h2>
+    <button class="btn btn-sm" style="color:var(--text2);border-color:var(--border)" onclick="resetAllSeries()" title="Resetear todas las series">
+      <svg viewBox="0 0 24 24"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-4.95"/></svg>
+      Reset
+    </button>
     <button class="btn btn-sm" onclick="openModal('modal-add-exercise')">
       <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
       Ejercicio
@@ -498,6 +502,43 @@ nav{height:var(--nav-h);background:var(--bg2);border-top:1px solid var(--border)
   </div>
 </div>
 
+
+<!-- CONFIRM RESET SERIES -->
+<div class="modal-backdrop" id="modal-confirm-reset" onclick="closeModalBg(event,'modal-confirm-reset')">
+  <div class="modal">
+    <h2>Resetear contadores</h2>
+    <p style="font-size:14px;color:var(--text2);margin-bottom:20px">¿Resetear todos los palitos de esta rutina? Los ejercicios y ajustes se mantienen.</p>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeModal('modal-confirm-reset')">Cancelar</button>
+      <button class="btn btn-primary" onclick="confirmResetAllSeries()">Resetear</button>
+    </div>
+  </div>
+</div>
+
+<!-- CONFIRM DELETE EXERCISE -->
+<div class="modal-backdrop" id="modal-confirm-delete-ex" onclick="closeModalBg(event,'modal-confirm-delete-ex')">
+  <div class="modal">
+    <h2>Eliminar ejercicio</h2>
+    <p style="font-size:14px;color:var(--text2);margin-bottom:20px">¿Eliminar este ejercicio y todas sus series registradas?</p>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeModal('modal-confirm-delete-ex')">Cancelar</button>
+      <button class="btn btn-danger" style="background:#ff454518" onclick="confirmDeleteExercise()">Eliminar</button>
+    </div>
+  </div>
+</div>
+
+<!-- CONFIRM CLEAR DATA -->
+<div class="modal-backdrop" id="modal-confirm-clear" onclick="closeModalBg(event,'modal-confirm-clear')">
+  <div class="modal">
+    <h2>Borrar todos los datos</h2>
+    <p style="font-size:14px;color:var(--text2);margin-bottom:20px">Esta acción es irreversible. Se eliminarán rutinas, dieta, personas y ajustes.</p>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeModal('modal-confirm-clear')">Cancelar</button>
+      <button class="btn btn-danger" style="background:#ff454518" onclick="confirmClear()">Borrar todo</button>
+    </div>
+  </div>
+</div>
+
 <div class="notify" id="notify"></div>
 
 <script>
@@ -528,9 +569,16 @@ const DAYS = ['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'];
 const CIRCUMFERENCE = 2 * Math.PI * 68;
 
 // ===== STORAGE =====
-function save() { localStorage.setItem('fittrack_v2', JSON.stringify(db)); }
+let _memStore = null;
+function save() {
+  const json = JSON.stringify(db);
+  try { localStorage.setItem('fittrack_v2', json); } catch(e) {}
+  _memStore = json;
+}
 function load() {
-  const d = localStorage.getItem('fittrack_v2');
+  let d = null;
+  try { d = localStorage.getItem('fittrack_v2'); } catch(e) {}
+  if (!d) d = _memStore;
   if (d) { try { db = {...db, ...JSON.parse(d)}; } catch(e){} }
   document.getElementById('setting-rest').value = db.settings.restTime;
   const t = document.getElementById('toggle-sound');
@@ -581,10 +629,7 @@ function exportData() {
   a.click();
 }
 function confirmClear() {
-  if (confirm('¿Borrar todos los datos? Esta acción no se puede deshacer.')) {
-    localStorage.removeItem('fittrack_v2');
-    location.reload();
-  }
+  openModal('modal-confirm-clear');
 }
 
 // ===== ROUTINES =====
@@ -620,7 +665,7 @@ function addRoutine() {
 }
 
 function deleteRoutine(id) {
-  if (!confirm('¿Eliminar esta rutina?')) return;
+  if (!window.confirm('¿Eliminar esta rutina?')) return;
   db.routines = db.routines.filter(r => r.id !== id);
   save(); renderRoutines();
 }
@@ -741,10 +786,35 @@ function addExercise() {
   renderExercises();
 }
 
+let _deletingExIdx = null;
 function deleteExercise(i) {
+  _deletingExIdx = i;
+  openModal('modal-confirm-delete-ex');
+}
+function confirmDeleteExercise() {
+  if (_deletingExIdx === null) return;
   const r = db.routines.find(r => r.id === currentRoutineId);
-  r.exercises.splice(i, 1);
-  save(); renderExercises();
+  r.exercises.splice(_deletingExIdx, 1);
+  _deletingExIdx = null;
+  save(); closeModal('modal-confirm-delete-ex'); renderExercises();
+}
+
+// ===== RESET ALL SERIES =====
+function resetAllSeries() {
+  const r = db.routines.find(r => r.id === currentRoutineId);
+  const total = r.exercises.reduce((s, ex) => s + (ex.doneSets ? ex.doneSets.length : 0), 0);
+  if (total === 0) { notify('No hay series que resetear'); return; }
+  openModal('modal-confirm-reset');
+}
+
+function confirmResetAllSeries() {
+  const r = db.routines.find(r => r.id === currentRoutineId);
+  r.exercises.forEach(ex => { ex.doneSets = []; });
+  save();
+  resetTimer();
+  closeModal('modal-confirm-reset');
+  renderExercises();
+  notify('Contadores reseteados ✓');
 }
 
 // ===== EDIT EXERCISE =====
@@ -1199,7 +1269,7 @@ function saveFollowup() {
 }
 
 function deleteFollowup(i) {
-  if (!confirm('¿Eliminar este seguimiento?')) return;
+  if (!window.confirm('¿Eliminar este seguimiento?')) return;
   db.isak.persons.find(p => p.id === currentPersonId).followups.splice(i, 1);
   save(); renderIsakTab();
 }
